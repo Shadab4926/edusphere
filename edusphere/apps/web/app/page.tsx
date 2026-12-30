@@ -2,12 +2,14 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { db, explain } from '../lib/supabase';
+import { Academics, StudentStats } from './students';
 
 const extra: Record<string, string> = {
   already_member: 'That person is already on your team.',
   staff_limit_reached: 'Your plan has no more staff places.',
   invitation_invalid: 'This invitation is no longer valid.',
   last_branch: 'You cannot archive your only branch.',
+  branch_has_students: 'Deactivate this branch’s students before archiving it.',
 };
 const say = (m: string) => extra[m] ?? explain(m);
 async function call(name: string, args: object) {
@@ -138,7 +140,8 @@ function Dashboard({ userId }: { userId: string }) {
   const stats: [string, string | number][] = [['Branches', of(branches.length, sub?.plans.max_branches)],
     ...(manager ? [['Active staff', of(staff, sub?.plans.max_staff)], ['Pending invitations', invites.length]] as [string, string | number][] : []),
     ...(sub?.status === 'trialing' ? [['Trial days left', days] as [string, number]] : [])];
-  const views = ['Overview', 'Branches', 'Team', 'Settings'];
+  const office = !['', 'teacher', 'student', 'parent'].includes(role);
+  const views = ['Overview', ...(office ? ['Students', 'Courses'] : []), 'Branches', 'Team', 'Settings'];
 
   return (
     <div className="shell">
@@ -151,8 +154,10 @@ function Dashboard({ userId }: { userId: string }) {
         <header><h1>{view}</h1><span>{me?.profiles?.full_name ?? 'Add your name in Settings'} · {role.replace('_', ' ')}</span></header>
         {view === 'Overview' && <>
           <div className="stats">{stats.map(([label, value]) => <div className="panel" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+          {office && <StudentStats org={org.id} />}
           <Invites done={load} />
         </>}
+        {(view === 'Students' || view === 'Courses') && office && <Academics view={view} org={org.id} role={role} branches={branches} />}
         {view === 'Branches' && <section className="panel">
           <ul>{branches.map(b => <li key={b.id}>{b.name}
           {manager && <>{' '}<button className="link" onClick={() => {
