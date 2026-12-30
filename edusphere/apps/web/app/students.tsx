@@ -60,6 +60,7 @@ export function Academics({ view, org, role, branches }: { view: 'Students' | 'C
   const [q, setQ] = useState({ search: '', branch: '', sort: 'full_name', page: 0 });
   const [error, setError] = useState('');
   const [campus, setCampus] = useState(branches[0]?.id ?? '');
+  const [editing, setEditing] = useState<Student>();
 
   const load = useCallback(async () => {
     let s = db.from('students')
@@ -116,7 +117,7 @@ export function Academics({ view, org, role, branches }: { view: 'Students' | 'C
           <td>{s.batch_enrolments.map(e => e.batches.name).join(', ')}
             {canAdmit && s.status === 'active' && <select aria-label={`Add ${s.full_name} to a batch`} value="" onChange={e => act('enrol_student', { student: s.id, batch: e.target.value })}>
               <option value="">Add to batch…</option>{batches.filter(b => b.campus_id === s.campus_id).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select>}</td>
-          <td>{s.status}{canAdmit && <button className="link" onClick={() => {
+          <td>{s.status}{canAdmit && <button className="link" onClick={() => setEditing(s)}>Edit</button>}{canAdmit && <button className="link" onClick={() => {
             const next = s.status === 'active' ? 'inactive' : 'active';
             if (window.confirm(`Mark ${s.full_name} as ${next}?`)) act('set_student_status', { student: s.id, new_status: next });
           }}>{s.status === 'active' ? 'Deactivate' : 'Reactivate'}</button>}</td>
@@ -125,6 +126,18 @@ export function Academics({ view, org, role, branches }: { view: 'Students' | 'C
         <span>{total} students, page {q.page + 1} of {Math.max(1, Math.ceil(total / SIZE))}</span>
         <button disabled={(q.page + 1) * SIZE >= total} onClick={() => setQ({ ...q, page: q.page + 1 })}>Next</button></div>
     </section>
+    {editing && <section className="panel" key={editing.id}><h2>Edit {editing.admission_no}</h2>
+      <Act action="Save changes" run={async v => {
+        await call('update_student', { student: editing.id, new_name: v('name'), new_phone: v('phone'), parent_name: v('parent'), parent_phone: v('parentPhone') });
+        await load(); setEditing(undefined);
+        return 'Saved.';
+      }}>
+        <label>Student name<input name="name" defaultValue={editing.full_name} minLength={2} required /></label>
+        <label>Student phone<input name="phone" defaultValue={editing.phone ?? ''} /></label>
+        <label>Guardian name<input name="parent" defaultValue={editing.student_guardians[0]?.guardians.full_name} /></label>
+        <label>Guardian phone, with country code<input name="parentPhone" defaultValue={editing.student_guardians[0]?.guardians.phone} /></label>
+      </Act><button className="link" onClick={() => setEditing(undefined)}>Cancel</button>
+    </section>}
     {canAdmit && <section className="panel"><h2>New admission</h2>
       <Act action="Admit student" run={async v => {
         const { data, error } = await db.rpc('admit_student', { org, campus, student_name: v('name'), student_phone: v('phone'), dob: v('dob') || null,

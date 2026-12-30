@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 import { db, explain } from '../lib/supabase';
 import { Academics, StudentStats } from './students';
 import { Attendance } from './attendance';
+import { FeeCards, Fees, TaxSettings } from './fees';
+import { Staff, TodayCard } from './more';
 
 const extra: Record<string, string> = {
   already_member: 'That person is already on your team.',
@@ -143,7 +145,8 @@ function Dashboard({ userId }: { userId: string }) {
     ...(sub?.status === 'trialing' ? [['Trial days left', days] as [string, number]] : [])];
   const office = !['', 'teacher', 'student', 'parent'].includes(role);
   const marker = ['owner', 'director', 'branch_manager', 'administrator', 'teacher'].includes(role);
-  const views = ['Overview', ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance'] : []), 'Branches', 'Team', 'Settings'];
+  const money = ['owner', 'director', 'accountant', 'branch_manager', 'administrator'].includes(role);
+  const views = ['Overview', ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance'] : []), ...(money ? ['Fees'] : []), 'Staff & leave', 'Branches', 'Team', 'Settings'];
 
   return (
     <div className="shell">
@@ -157,8 +160,12 @@ function Dashboard({ userId }: { userId: string }) {
         {view === 'Overview' && <>
           <div className="stats">{stats.map(([label, value]) => <div className="panel" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
           {office && <StudentStats org={org.id} />}
+          {office && <TodayCard org={org.id} />}
+          {money && <FeeCards org={org.id} />}
           <Invites done={load} />
         </>}
+        {view === 'Staff & leave' && <Staff org={org.id} manager={manager || role === 'branch_manager' || role === 'administrator'} />}
+        {view === 'Fees' && money && <Fees org={org.id} orgName={org.name} role={role} />}
         {view === 'Attendance' && marker && <Attendance org={org.id} role={role} />}
         {(view === 'Students' || view === 'Courses') && office && <Academics view={view} org={org.id} role={role} branches={branches} />}
         {view === 'Branches' && <section className="panel">
@@ -222,6 +229,7 @@ function Dashboard({ userId }: { userId: string }) {
               return 'Institute name saved.';
             }} />
           </section>}
+          {role === 'owner' && <TaxSettings org={org.id} />}
           {sub && <section className="panel"><h2>Subscription</h2>
             <p>{sub.plans.name} plan ({sub.status}){sub.plans.monthly_price && `, ₹${sub.plans.monthly_price.toLocaleString('en-IN')} per month after the trial`}. Online payment is not available yet.</p>
           </section>}

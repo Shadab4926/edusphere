@@ -25,3 +25,8 @@ th{color:var(--muted);font-weight:600}
 .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}
 td select{display:block;padding:4px}label.check{display:flex;gap:8px;align-items:center;font-weight:400}
 td button.link{margin-left:12px}
+.camera{display:block;width:100%;max-width:360px;margin-top:8px;border-radius:12px}
+.cards{display:flex;flex-wrap:wrap;gap:12px}.cards figure{margin:0;padding:8px;border:1px solid var(--line);text-align:center;break-inside:avoid}
+@media print{body *{visibility:hidden}.print .cards,.print .cards *{visibility:visible}.print .cards{position:absolute;left:0;top:0}}
+.receipt{border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:12px}
+@media print{.receipt,.receipt *{visibility:visible}.receipt{position:absolute;left:0;top:0;border:0}.noprint{display:none}}

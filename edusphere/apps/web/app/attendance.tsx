@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { db } from '../lib/supabase';
+import { Absentees, QrCards, Scanner } from './more';
 
 type Batch = { id: string; organisation_id: string; name: string; course: string; branch: string };
 type Row = { student_id: string; admission_no: string; full_name: string; status: string | null };
@@ -69,6 +70,7 @@ export function Attendance({ org, role }: { org: string; role: string }) {
         <input aria-label="Date" type="date" value={day} max={today()} onChange={e => setDay(e.target.value)} />
         {!!rows?.length && <button className="link" onClick={() => setMarks(Object.fromEntries(rows.map(r => [r.student_id, 'present'])))}>Mark all present</button>}
       </div>
+      {!!rows?.length && <Scanner students={rows} onScan={id => setMarks(m => ({ ...m, [id]: 'present' }))} />}
       {!rows ? <p>Loading…</p> : rows.length === 0 ? <p>No students are enrolled in this batch.</p> : <>
         <div className="wide"><table><thead><tr><th>No.</th><th>Student</th><th>Attendance</th></tr></thead>
           <tbody>{rows.map(r => <tr key={r.student_id}><td>{r.admission_no}</td><td>{r.full_name}</td>
@@ -79,6 +81,8 @@ export function Attendance({ org, role }: { org: string; role: string }) {
       </>}
       {note && <p className="note" role="status">{note}</p>}
     </section>
+    {role !== 'teacher' && rows && <Absentees key={rows.map(r => r.status).join()} org={org} day={day} />}
+    {!!rows?.length && <QrCards students={rows} />}
     {report.length > 0 && <section className="panel"><h2>This month, up to the selected date</h2>
       <div className="wide"><table><thead><tr><th>Student</th><th>Present or late</th><th>Absent</th><th>Leave</th><th>Attendance</th></tr></thead>
         <tbody>{report.map((s, i) => <tr key={i}><td>{s.full_name}</td><td>{s.attended}</td><td>{s.absent}</td><td>{s.on_leave}</td>
