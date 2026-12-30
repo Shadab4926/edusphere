@@ -30,3 +30,4 @@ td button.link{margin-left:12px}
 @media print{body *{visibility:hidden}.print .cards,.print .cards *{visibility:visible}.print .cards{position:absolute;left:0;top:0}}
 .receipt{border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:12px}
 @media print{.receipt,.receipt *{visibility:visible}.receipt{position:absolute;left:0;top:0;border:0}.noprint{display:none}}
+.portal{max-width:860px;margin:0 auto}fieldset{border:1px solid var(--line);border-radius:8px}

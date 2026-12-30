@@ -1,6 +1,7 @@
 'use client';
 import { FormEvent, ReactNode, useCallback, useEffect, useState } from 'react';
 import { db } from '../lib/supabase';
+import { PortalAccess } from './learn';
 
 const messages: [string, string][] = [
   ['student_limit_reached', 'Your plan has no more student places.'],
@@ -136,7 +137,7 @@ export function Academics({ view, org, role, branches }: { view: 'Students' | 'C
         <label>Student phone<input name="phone" defaultValue={editing.phone ?? ''} /></label>
         <label>Guardian name<input name="parent" defaultValue={editing.student_guardians[0]?.guardians.full_name} /></label>
         <label>Guardian phone, with country code<input name="parentPhone" defaultValue={editing.student_guardians[0]?.guardians.phone} /></label>
-      </Act><button className="link" onClick={() => setEditing(undefined)}>Cancel</button>
+      </Act><PortalAccess student={editing.id} /><button className="link" onClick={() => setEditing(undefined)}>Cancel</button>
     </section>}
     {canAdmit && <section className="panel"><h2>New admission</h2>
       <Act action="Admit student" run={async v => {

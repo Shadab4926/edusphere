@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { db, explain } from '../lib/supabase';
 import { Academics, StudentStats } from './students';
 import { Attendance } from './attendance';
+import { Learning, PortalGate } from './learn';
 import { CrmCards, Enquiries } from './crm';
 import { FeeCards, Fees, TaxSettings } from './fees';
 import { Staff, TodayCard } from './more';
@@ -121,7 +122,7 @@ function Dashboard({ userId }: { userId: string }) {
   if (!data) return <p className="card">Loading…</p>;
   const { org, branches, team, sub, invites } = data;
   if (!org) return (
-    <div className="card">
+    <PortalGate fallback={<div className="card">
       <Invites done={load} />
       <h1>Set up your institute</h1>
       <Form fields={[{ name: 'org', label: 'Institute name' }, { name: 'branch', label: 'First branch name' }]} action="Start 14-day trial" run={async v => {
@@ -131,7 +132,7 @@ function Dashboard({ userId }: { userId: string }) {
         await load();
       }} />
       {signOut}
-    </div>
+    </div>} />
   );
   const me = team.find(m => m.user_id === userId);
   const role = me?.roles.key ?? '';
@@ -148,7 +149,7 @@ function Dashboard({ userId }: { userId: string }) {
   const marker = ['owner', 'director', 'branch_manager', 'administrator', 'teacher'].includes(role);
   const money = ['owner', 'director', 'accountant', 'branch_manager', 'administrator'].includes(role);
   const crm = ['owner', 'director', 'branch_manager', 'administrator', 'counsellor'].includes(role);
-  const views = ['Overview', ...(crm ? ['Enquiries'] : []), ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance'] : []), ...(money ? ['Fees'] : []), 'Staff & leave', 'Branches', 'Team', 'Settings'];
+  const views = ['Overview', ...(crm ? ['Enquiries'] : []), ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance', 'Homework & exams'] : []), ...(money ? ['Fees'] : []), 'Staff & leave', 'Branches', 'Team', 'Settings'];
 
   return (
     <div className="shell">
@@ -170,6 +171,7 @@ function Dashboard({ userId }: { userId: string }) {
         {view === 'Staff & leave' && <Staff org={org.id} manager={manager || role === 'branch_manager' || role === 'administrator'} />}
         {view === 'Fees' && money && <Fees org={org.id} orgName={org.name} role={role} />}
         {view === 'Enquiries' && crm && <Enquiries org={org.id} branches={branches} />}
+        {view === 'Homework & exams' && marker && <Learning org={org.id} />}
         {view === 'Attendance' && marker && <Attendance org={org.id} role={role} />}
         {(view === 'Students' || view === 'Courses') && office && <Academics view={view} org={org.id} role={role} branches={branches} />}
         {view === 'Branches' && <section className="panel">
