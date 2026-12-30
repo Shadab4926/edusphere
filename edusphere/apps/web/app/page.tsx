@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { db, explain } from '../lib/supabase';
 import { Academics, StudentStats } from './students';
 import { Attendance } from './attendance';
+import { CrmCards, Enquiries } from './crm';
 import { FeeCards, Fees, TaxSettings } from './fees';
 import { Staff, TodayCard } from './more';
 
@@ -146,7 +147,8 @@ function Dashboard({ userId }: { userId: string }) {
   const office = !['', 'teacher', 'student', 'parent'].includes(role);
   const marker = ['owner', 'director', 'branch_manager', 'administrator', 'teacher'].includes(role);
   const money = ['owner', 'director', 'accountant', 'branch_manager', 'administrator'].includes(role);
-  const views = ['Overview', ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance'] : []), ...(money ? ['Fees'] : []), 'Staff & leave', 'Branches', 'Team', 'Settings'];
+  const crm = ['owner', 'director', 'branch_manager', 'administrator', 'counsellor'].includes(role);
+  const views = ['Overview', ...(crm ? ['Enquiries'] : []), ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance'] : []), ...(money ? ['Fees'] : []), 'Staff & leave', 'Branches', 'Team', 'Settings'];
 
   return (
     <div className="shell">
@@ -160,12 +162,14 @@ function Dashboard({ userId }: { userId: string }) {
         {view === 'Overview' && <>
           <div className="stats">{stats.map(([label, value]) => <div className="panel" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
           {office && <StudentStats org={org.id} />}
+          {crm && <CrmCards org={org.id} />}
           {office && <TodayCard org={org.id} />}
           {money && <FeeCards org={org.id} />}
           <Invites done={load} />
         </>}
         {view === 'Staff & leave' && <Staff org={org.id} manager={manager || role === 'branch_manager' || role === 'administrator'} />}
         {view === 'Fees' && money && <Fees org={org.id} orgName={org.name} role={role} />}
+        {view === 'Enquiries' && crm && <Enquiries org={org.id} branches={branches} />}
         {view === 'Attendance' && marker && <Attendance org={org.id} role={role} />}
         {(view === 'Students' || view === 'Courses') && office && <Academics view={view} org={org.id} role={role} branches={branches} />}
         {view === 'Branches' && <section className="panel">
