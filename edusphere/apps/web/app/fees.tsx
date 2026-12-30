@@ -7,7 +7,7 @@ const say = (m: string) => m.includes('invalid_amount') ? 'Enter an amount no la
   : m.includes('invalid_fee') ? 'Check the fee, discount, instalments and date.' : m.includes('has_payments') ? 'Refund the payments before cancelling.'
   : m.includes('subscription_inactive') ? 'Your trial or subscription has ended.' : m.includes('duplicate key') ? 'That name already exists.'
   : m.includes('forbidden') ? 'You do not have permission to do this.' : m;
-type Invoice = { id: string; invoice_no: string; full_name: string; admission_no: string; description: string; total: number; paid: number; balance: number; due_date: string; status: string };
+type Invoice = { gross: number; discount: number; tax_rate: number; tax: number; id: string; invoice_no: string; full_name: string; admission_no: string; description: string; total: number; paid: number; balance: number; due_date: string; status: string };
 type Payment = { id: string; receipt_no: string; amount: number; method: string; reference: string | null; paid_on: string; refunds: { amount: number; reason: string }[] };
 const SIZE = 20;
 const clean = (s: string) => s.replace(/[%_\\,()]/g, ' ').trim();
@@ -31,6 +31,9 @@ export function Fees({ org, orgName, role }: { org: string; orgName: string; rol
   const [payments, setPayments] = useState<Payment[]>([]);
   const [receipt, setReceipt] = useState<Payment>();
   const [request, setRequest] = useState('');
+  const [bill, setBill] = useState(false);
+  const [taxNo, setTaxNo] = useState('');
+  useEffect(() => { db.from('organisations').select('tax_number').eq('id', org).single().then(r => setTaxNo(r.data?.tax_number ?? '')); }, [org]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
@@ -52,7 +55,7 @@ export function Fees({ org, orgName, role }: { org: string; orgName: string; rol
   }, [org, find, version]);
 
   async function show(i: Invoice) {
-    setOpen(i); setReceipt(undefined); setRequest(crypto.randomUUID());
+    setOpen(i); setReceipt(undefined); setBill(false); setRequest(crypto.randomUUID());
     const r = await db.from('payments').select('id,receipt_no,amount,method,reference,paid_on,refunds(amount,reason)').eq('invoice_id', i.id).order('created_at');
     if (r.error) setNote(say(r.error.message));
     setPayments((r.data ?? []) as Payment[]);
@@ -99,12 +102,18 @@ export function Fees({ org, orgName, role }: { org: string; orgName: string; rol
     </section>
     {open && <section className="panel"><h2>{open.invoice_no} · {open.full_name}</h2>
       <p>Total {inr(open.total)}, paid {inr(open.paid)}, balance {inr(open.balance)}</p>
+      <button onClick={() => { setBill(true); setReceipt(undefined); }}>View invoice</button>
+      {bill && <div className="receipt"><h2>{orgName}</h2>{taxNo && <p>Tax registration: {taxNo}</p>}
+        <p>Invoice {open.invoice_no}{open.status === 'cancelled' && ' (CANCELLED)'}</p><p>Billed to {open.full_name} ({open.admission_no})</p><p>Due date: {open.due_date}</p>
+        <table><tbody>{([[open.description, open.gross], ['Discount', 0 - open.discount], [`Tax (${open.tax_rate}%)`, open.tax], ['Total', open.total], ['Paid', open.paid], ['Balance due', open.balance]] as [string, number][])
+          .map(([label, value]) => <tr key={label}><td>{label}</td><td>{inr(value)}</td></tr>)}</tbody></table>
+        <button className="noprint" onClick={() => window.print()}>Download or print (PDF)</button></div>}
       {open.balance > 0 && <form key={request} onSubmit={submit('record_payment', 'Payment recorded.', v => ({ invoice: open.id, pay: Number(v('amount')), how: v('method'), ref: v('ref'), request }))}>
         <label>Amount received<input name="amount" type="number" step="0.01" min="0.01" max={open.balance} required /></label>
         <label>Method<select name="method">{['cash', 'upi', 'card', 'bank', 'cheque'].map(m => <option key={m}>{m}</option>)}</select></label>
         <label>Reference (optional)<input name="ref" /></label><button disabled={busy}>Record payment</button></form>}
       <ul>{payments.map(p => <li key={p.id}><b>{p.receipt_no}</b>{p.paid_on} · {inr(p.amount)} · {p.method}{p.refunds.map((r, n) => <span key={n}>refunded {inr(r.amount)} ({r.reason})</span>)}
-        <button className="link" onClick={() => setReceipt(p)}>Receipt</button>
+        <button className="link" onClick={() => { setReceipt(p); setBill(false); }}>Receipt</button>
         {admin && <button className="link" onClick={() => {
           const amount = Number(window.prompt('Refund amount')); if (!amount) return;
           const why = window.prompt('Reason for refund')?.trim(); if (why) run('refund_payment', { payment: p.id, back: amount, why }, 'Refund recorded.');
