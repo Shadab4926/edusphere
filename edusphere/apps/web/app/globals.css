@@ -24,3 +24,4 @@ th{color:var(--muted);font-weight:600}
 @media(max-width:640px){.shell{display:block}aside{width:auto}nav{display:flex;flex-wrap:wrap}main{padding:16px}}
 .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}
 td select{display:block;padding:4px}label.check{display:flex;gap:8px;align-items:center;font-weight:400}
+td button.link{margin-left:12px}

@@ -3,6 +3,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { db, explain } from '../lib/supabase';
 import { Academics, StudentStats } from './students';
+import { Attendance } from './attendance';
 
 const extra: Record<string, string> = {
   already_member: 'That person is already on your team.',
@@ -141,7 +142,8 @@ function Dashboard({ userId }: { userId: string }) {
     ...(manager ? [['Active staff', of(staff, sub?.plans.max_staff)], ['Pending invitations', invites.length]] as [string, string | number][] : []),
     ...(sub?.status === 'trialing' ? [['Trial days left', days] as [string, number]] : [])];
   const office = !['', 'teacher', 'student', 'parent'].includes(role);
-  const views = ['Overview', ...(office ? ['Students', 'Courses'] : []), 'Branches', 'Team', 'Settings'];
+  const marker = ['owner', 'director', 'branch_manager', 'administrator', 'teacher'].includes(role);
+  const views = ['Overview', ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance'] : []), 'Branches', 'Team', 'Settings'];
 
   return (
     <div className="shell">
@@ -157,6 +159,7 @@ function Dashboard({ userId }: { userId: string }) {
           {office && <StudentStats org={org.id} />}
           <Invites done={load} />
         </>}
+        {view === 'Attendance' && marker && <Attendance org={org.id} role={role} />}
         {(view === 'Students' || view === 'Courses') && office && <Academics view={view} org={org.id} role={role} branches={branches} />}
         {view === 'Branches' && <section className="panel">
           <ul>{branches.map(b => <li key={b.id}>{b.name}
