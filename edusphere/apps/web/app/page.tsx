@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { db, explain } from '../lib/supabase';
 import { Academics, StudentStats } from './students';
 import { Attendance } from './attendance';
+import { Charts, Icon, SeatNotice } from './dashboard';
 import { Learning, PortalGate } from './learn';
 import { CrmCards, Enquiries } from './crm';
 import { FeeCards, Fees, TaxSettings } from './fees';
@@ -98,6 +99,8 @@ type Data = {
 function Dashboard({ userId }: { userId: string }) {
   const [data, setData] = useState<Data>();
   const [view, setView] = useState('Overview');
+  const [menu, setMenu] = useState(false);
+  const [mini, setMini] = useState(false);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     setError('');
@@ -152,20 +155,27 @@ function Dashboard({ userId }: { userId: string }) {
   const views = ['Overview', ...(crm ? ['Enquiries'] : []), ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance', 'Homework & exams'] : []), ...(money ? ['Fees'] : []), 'Staff & leave', 'Branches', 'Team', 'Settings'];
 
   return (
-    <div className="shell">
+    <div className={`shell${mini ? ' mini' : ''}${menu ? ' menu' : ''}`}>
       <aside>
-        <div className="brand">EduSphere</div><div className="org">{org.name}</div>
-        <nav>{views.map(v => <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{v}</button>)}</nav>
+        <div className="brand"><b>E</b><span>EduSphere</span></div><div className="org">{org.name}</div>
+        <nav>{views.map(v => <button key={v} title={v} aria-current={view === v ? 'page' : undefined} onClick={() => { setView(v); setMenu(false); }}><Icon name={v} /><span>{v}</span></button>)}</nav>
+        <button className="link collapse" onClick={() => setMini(!mini)}>{mini ? '»' : '« Collapse'}</button>
         {signOut}
       </aside>
+      {menu && <div className="shade" onClick={() => setMenu(false)} />}
       <main>
-        <header><h1>{view}</h1><span>{me?.profiles?.full_name ?? 'Add your name in Settings'} · {role.replace('_', ' ')}</span></header>
+        <header>
+          <div className="title"><button className="burger" aria-label="Open menu" onClick={() => setMenu(true)}><Icon name="menu" /></button><h1>{view}</h1></div>
+          <div className="user"><b>{(me?.profiles?.full_name ?? '?').slice(0, 1).toUpperCase()}</b><span>{me?.profiles?.full_name ?? 'Add your name in Settings'}<small>{role.replace('_', ' ')}</small></span></div>
+        </header>
         {view === 'Overview' && <>
           <div className="stats">{stats.map(([label, value]) => <div className="panel" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
           {office && <StudentStats org={org.id} />}
           {crm && <CrmCards org={org.id} />}
           {office && <TodayCard org={org.id} />}
           {money && <FeeCards org={org.id} />}
+          {manager && <SeatNotice org={org.id} />}
+          <Charts key={org.id} org={org.id} money={money} office={office} crm={crm} />
           <Invites done={load} />
         </>}
         {view === 'Staff & leave' && <Staff org={org.id} manager={manager || role === 'branch_manager' || role === 'administrator'} />}
