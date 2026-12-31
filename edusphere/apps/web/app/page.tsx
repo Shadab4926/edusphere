@@ -2,6 +2,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { db, explain } from '../lib/supabase';
+import { Admin } from './admin';
 import { Academics, StudentStats } from './students';
 import { Attendance } from './attendance';
 import { Charts, Icon, SeatNotice } from './dashboard';
@@ -101,6 +102,8 @@ function Dashboard({ userId }: { userId: string }) {
   const [view, setView] = useState('Overview');
   const [menu, setMenu] = useState(false);
   const [mini, setMini] = useState(false);
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => { db.rpc('is_platform_admin').then(r => setAdmin(r.data === true)); }, []);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     setError('');
@@ -152,7 +155,7 @@ function Dashboard({ userId }: { userId: string }) {
   const marker = ['owner', 'director', 'branch_manager', 'administrator', 'teacher'].includes(role);
   const money = ['owner', 'director', 'accountant', 'branch_manager', 'administrator'].includes(role);
   const crm = ['owner', 'director', 'branch_manager', 'administrator', 'counsellor'].includes(role);
-  const views = ['Overview', ...(crm ? ['Enquiries'] : []), ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance', 'Homework & exams'] : []), ...(money ? ['Fees'] : []), 'Staff & leave', 'Branches', 'Team', 'Settings'];
+  const views = ['Overview', ...(crm ? ['Enquiries'] : []), ...(office ? ['Students', 'Courses'] : []), ...(marker ? ['Attendance', 'Homework & exams'] : []), ...(money ? ['Fees'] : []), 'Staff & leave', 'Branches', 'Team', 'Settings', ...(admin ? ['Super Admin'] : [])];
 
   return (
     <div className={`shell${mini ? ' mini' : ''}${menu ? ' menu' : ''}`}>
@@ -168,6 +171,7 @@ function Dashboard({ userId }: { userId: string }) {
           <div className="title"><button className="burger" aria-label="Open menu" onClick={() => setMenu(true)}><Icon name="menu" /></button><h1>{view}</h1></div>
           <div className="user"><b>{(me?.profiles?.full_name ?? '?').slice(0, 1).toUpperCase()}</b><span>{me?.profiles?.full_name ?? 'Add your name in Settings'}<small>{role.replace('_', ' ')}</small></span></div>
         </header>
+        {view === 'Super Admin' && admin && <Admin />}
         {view === 'Overview' && <>
           <div className="stats">{stats.map(([label, value]) => <div className="panel" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
           {office && <StudentStats org={org.id} />}

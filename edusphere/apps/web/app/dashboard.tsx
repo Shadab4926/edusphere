@@ -11,6 +11,7 @@ const paths: Record<string, string> = {
   'Staff & leave': 'M4 7h16v13H4zM9 7V4h6v3M4 12h16', Branches: 'M4 21V4h10v17M14 10h6v11M2 21h20M8 8h2M8 12h2M8 16h2',
   Team: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 5a3 3 0 010 6M18 14c3 1 4 3 4 7',
   Settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', menu: 'M4 6h16M4 12h16M4 18h16',
+  'Super Admin': 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
 };
 export const Icon = ({ name }: { name: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
 
