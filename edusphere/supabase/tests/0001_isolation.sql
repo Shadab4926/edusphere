@@ -4,6 +4,7 @@ declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); t uuid:=gen_random
   oa uuid; ob uuid; a1 uuid; a2 uuid; b1 uuid; n int; q text; want text; passed int:=0;
 begin
   insert into auth.users (id,email) select x, x||'@test.invalid' from unnest(array[a,b,t,d]) x;
+  update public.plans set max_branches=3 where code='growth'; -- fixed limit for this test; rolled back
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub',b,'role','authenticated')::text, true);
   ob := public.register_organisation('Beta Classes','beta-test-x1','B Main');

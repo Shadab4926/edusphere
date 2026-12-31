@@ -1,15 +1,13 @@
-# EduSphere (status: 29 December 2026)
-## Done
-- Database Phase 1: applied to the Supabase project `edusphere`, 21 isolation checks passed. Do not run the migration again there.
-- Web app: sign-up, sign-in, password reset, institute setup, branches, team list. Production build passes; not yet tested in a browser.
-## Run it (GitHub Codespaces or any computer with Node 22)
-    cd apps/web
-    npm install
-    npm run dev
-Open port 3000. Use the email address of your Supabase account for testing: Supabase's built-in email only delivers to project team addresses.
-If a confirmation or reset link opens "localhost", add your app's address in Supabase > Authentication > URL Configuration.
-## Not built yet
-Staff invitations (needed to finish Phase 1), students and admissions, attendance, fees, enquiry CRM, homework, exams,
-portals, notifications, reports, subscription billing, Android app, AI features.
-## Assumptions
-Plan limits and the 14-day Growth trial are placeholders.
+# EduSphere
+Multi-tenant coaching institute management: Next.js web app (apps/web) and Supabase database (supabase/).
+## Database
+- supabase/migrations: applied in order to the Supabase project. Do not re-run them there.
+- After 0011, grant yourself platform administration (replace the address):
+      insert into public.platform_admins (user_id) select id from auth.users where email='you@example.com';
+- supabase/tests: 0001_isolation.sql ends with an error on purpose to roll back; success reads TESTS_PASSED 21.
+  local_auth_stub.sql is only for replaying migrations on a plain local PostgreSQL. Never run it on Supabase.
+- Tests for migrations 0002-0011 were run but are not saved here yet.
+## Run the web app
+    cd apps/web && npm install && npm run dev
+## Not built
+Online subscription payments, public website, country/currency/timezone settings, Android app, AI features.
