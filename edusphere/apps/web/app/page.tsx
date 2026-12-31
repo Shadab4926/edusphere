@@ -3,6 +3,8 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { db, explain } from '../lib/supabase';
 import { Admin } from './admin';
+import { setRegion } from './format';
+import { RegionSettings } from './region';
 import { Academics, StudentStats } from './students';
 import { Attendance } from './attendance';
 import { Charts, Icon, SeatNotice } from './dashboard';
@@ -67,6 +69,7 @@ const password: Field = { name: 'password', label: 'Password', type: 'password',
 
 function Auth() {
   const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in');
+  useEffect(() => { if (new URLSearchParams(window.location.search).has('signup')) setMode('up'); }, []);
   const title = { in: 'Sign in', up: 'Create account', forgot: 'Reset password' }[mode];
   const fields = mode === 'up' ? [{ name: 'name', label: 'Your name' }, email, password] : mode === 'in' ? [email, password] : [email];
   return (
@@ -81,6 +84,7 @@ function Auth() {
         if (mode === 'forgot') return 'If an account exists for this email, a reset link is on its way. No email? Check the address, or create an account.';
         if (mode === 'up') return 'Check your email to continue.';
       }} />
+      <p><a href="/home">About EduSphere, features and pricing</a></p>
       {mode !== 'in' && <button className="link" onClick={() => setMode('in')}>Sign in instead</button>}
       {mode === 'forgot' && <>{' · '}<button className="link" onClick={() => setMode('up')}>Create account</button></>}
       {mode === 'in' && <><button className="link" onClick={() => setMode('up')}>Create account</button>{' · '}
@@ -90,7 +94,7 @@ function Auth() {
 }
 
 type Data = {
-  org: { id: string; name: string } | null;
+  org: { id: string; name: string; country: string; currency: string; timezone: string } | null;
   branches: { id: string; name: string }[];
   team: { id: string; user_id: string; status: string; roles: { key: string }; profiles: { full_name: string | null } | null }[];
   sub: { status: string; trial_ends_at: string | null; plans: { name: string; max_branches: number | null; max_staff: number | null; monthly_price: number | null } } | null;
@@ -107,10 +111,11 @@ function Dashboard({ userId }: { userId: string }) {
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     setError('');
-    const orgs = await db.from('organisations').select('id,name').order('created_at').limit(1);
+    const orgs = await db.from('organisations').select('id,name,country,currency,timezone').order('created_at').limit(1);
     if (orgs.error) return setError(orgs.error.message);
     const org = orgs.data[0] ?? null;
     if (!org) return setData({ org, branches: [], team: [], sub: null, invites: [] });
+    setRegion(org);
     const [b, t, s, i] = await Promise.all([
       db.from('campuses').select('id,name').eq('organisation_id', org.id).order('created_at'),
       db.from('memberships').select('id,user_id,status,roles(key),profiles(full_name)').eq('organisation_id', org.id),
@@ -249,6 +254,7 @@ function Dashboard({ userId }: { userId: string }) {
               return 'Institute name saved.';
             }} />
           </section>}
+          {role === 'owner' && <RegionSettings org={org.id} value={org} />}
           {role === 'owner' && <TaxSettings org={org.id} />}
           {sub && <section className="panel"><h2>Subscription</h2>
             <p>{sub.plans.name} plan ({sub.status}){sub.plans.monthly_price && `, ₹${sub.plans.monthly_price.toLocaleString('en-IN')} per month after the trial`}. Online payment is not available yet.</p>

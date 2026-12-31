@@ -1,13 +1,13 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { db } from '../lib/supabase';
+import { today } from './format';
 import { Absentees, QrCards, Scanner } from './more';
 
 type Batch = { id: string; organisation_id: string; name: string; course: string; branch: string };
 type Row = { student_id: string; admission_no: string; full_name: string; status: string | null };
 type Summary = { full_name: string; attended: number; absent: number; on_leave: number };
 type Teacher = { membership_id: string; full_name: string; assigned: boolean };
-const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const say = (m: string) => m.includes('subscription_inactive') ? 'Your trial or subscription has ended.'
   : m.includes('forbidden') ? 'You do not have permission to do this.' : m.includes('invalid_date') ? 'You cannot mark a future date.' : m;
 

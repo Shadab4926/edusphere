@@ -72,13 +72,13 @@ export function Enquiries({ org, branches }: { org: string; branches: Named[] })
       <div className="filters"><input aria-label="Search by name" placeholder="Search by name" value={q.search} onChange={e => setQ({ ...q, search: e.target.value, page: 0 })} />
         <select aria-label="Filter by status" value={q.status} onChange={e => setQ({ ...q, status: e.target.value, page: 0 })}><option value="">All statuses</option>{statuses.map(s => <option key={s}>{s}</option>)}</select></div>
       {!rows ? <p>Loading…</p> : rows.length === 0 ? <p>No enquiries found.</p> : <div className="wide"><table><thead><tr><th>Name</th><th>Course</th><th>Status</th><th>Follow up</th><th></th></tr></thead>
-        <tbody>{rows.map(l => <tr key={l.id}><td>{l.full_name}<br />{l.phone}</td><td>{l.courses?.name}<br />{l.source}</td><td>{l.status}{l.demo_at && <><br />Demo {new Date(l.demo_at).toLocaleString('en-IN')}</>}</td>
+        <tbody>{rows.map(l => <tr key={l.id}><td>{l.full_name}<br />{l.phone}</td><td>{l.courses?.name}<br />{l.source}</td><td>{l.status}{l.demo_at && <><br />Demo {new Date(l.demo_at).toLocaleString()}</>}</td>
           <td>{l.next_follow_up}</td><td><button className="link" onClick={() => show(l)}>Open</button></td></tr>)}</tbody></table></div>}
       <div className="filters"><button disabled={q.page === 0} onClick={() => setQ({ ...q, page: q.page - 1 })}>Previous</button><span>Page {q.page + 1} of {Math.max(1, Math.ceil(total / SIZE))}</span>
         <button disabled={(q.page + 1) * SIZE >= total} onClick={() => setQ({ ...q, page: q.page + 1 })}>Next</button></div>
     </section>
     {open && <section className="panel" key={open.id}><h2>{open.full_name}</h2>
-      <ul>{notes.map(n => <li key={n.id}><b>{new Date(n.created_at).toLocaleDateString('en-IN')}</b>{n.note}</li>)}</ul>
+      <ul>{notes.map(n => <li key={n.id}><b>{new Date(n.created_at).toLocaleDateString()}</b>{n.note}</li>)}</ul>
       {open.status !== 'converted' && <>
         <form onSubmit={submit('log_followup', v => ({ enquiry: open.id, remark: v('remark'), new_status: v('status'), follow_on: v('next') || null, demo: v('demo') ? new Date(v('demo')).toISOString() : null }), () => 'Follow-up saved.', true)}>
           <label>Follow-up note<input name="remark" minLength={2} required /></label>

@@ -1,13 +1,14 @@
 'use client';
 import { FormEvent, ReactNode, useCallback, useEffect, useState } from 'react';
 import { db } from '../lib/supabase';
+import { money, setRegion, showDateTime } from './format';
 
 const errors: Record<string, string> = { exam_closed: 'This exam is not open.', already_submitted: 'You have already submitted this exam.', already_graded: 'This work has already been marked.',
   empty_answer: 'Write an answer or add a link.', invalid_marks: 'Marks cannot be above the maximum.', invalid_questions: 'Choose at least one question.', empty_option: 'Fill in all four options.',
   subscription_inactive: 'The institute’s subscription has ended.', forbidden: 'You do not have permission to do this.' };
 const say = (m: string) => errors[m] ?? (m.includes('url_check') ? 'Links must start with https://' : m);
 async function rpc(fn: string, args?: object) { const r = await db.rpc(fn, args); if (r.error) throw new Error(say(r.error.message)); return r.data; }
-const when = (s: string) => new Date(s).toLocaleString('en-IN');
+const when = showDateTime;
 
 function Act({ label, run, children }: { label: string; run: (v: (k: string) => string, d: FormData) => Promise<unknown>; children: ReactNode }) {
   const [note, setNote] = useState('');
@@ -94,7 +95,7 @@ export function PortalGate({ fallback }: { fallback: ReactNode }) {
   const [paper, setPaper] = useState<Paper>();
   const [note, setNote] = useState('');
   useEffect(() => { rpc('my_children').then(r => { setChildren(r); setId(r[0]?.student_id ?? ''); }).catch(() => setChildren([])); }, []);
-  const load = useCallback(async () => { if (id) await rpc('portal', { student: id }).then(setData).catch(e => setNote(e.message)); }, [id]);
+  const load = useCallback(async () => { if (id) await rpc('portal', { student: id }).then(d => { setRegion(d.region); setData(d); }).catch(e => setNote(e.message)); }, [id]);
   useEffect(() => { setData(undefined); setPaper(undefined); load(); }, [load]);
   if (!children) return <p className="card">Loading…</p>;
   if (!children.length) return <>{fallback}</>;
@@ -111,7 +112,7 @@ export function PortalGate({ fallback }: { fallback: ReactNode }) {
       }}>{paper.questions.map((q, n) => <fieldset key={q.id}><legend>{n + 1}. {q.body}</legend>{q.options.map((o, i) => <label className="check" key={i}><input type="radio" name={q.id} value={i} />{o}</label>)}</fieldset>)}</Act></section>
     : !data ? <p>Loading…</p> : <>
       <div className="stats"><div className="panel"><span>Classes attended</span><strong>{data.attendance.attended}</strong></div><div className="panel"><span>Absences</span><strong>{data.attendance.absent}</strong></div>
-        <div className="panel"><span>Fees due</span><strong>₹{data.invoices.reduce((n, i) => n + Number(i.balance), 0).toLocaleString('en-IN')}</strong></div></div>
+        <div className="panel"><span>Fees due</span><strong>{money(data.invoices.reduce((n, i) => n + Number(i.balance), 0))}</strong></div></div>
       <section className="panel"><h2>Exams and results</h2>{!data.exams.length && <p>No exams yet.</p>}<ul>{data.exams.map(x => <li key={x.id}><b>{x.title}</b>{when(x.opens)} to {when(x.closes)}, {x.minutes} minutes
         {x.done ? <span>Score {x.score}{x.rank && `, rank ${x.rank}`}</span> : student && Date.now() >= Date.parse(x.opens) && Date.now() <= Date.parse(x.closes) &&
           <button className="link" onClick={() => { if (window.confirm('Start now? The timer cannot be paused.')) rpc('start_exam', { student: id, exam: x.id }).then(p => { setNote(''); setPaper({ ...p, exam: x.id }); }).catch(e => setNote(e.message)); }}>Start</button>}</li>)}</ul></section>
@@ -120,7 +121,7 @@ export function PortalGate({ fallback }: { fallback: ReactNode }) {
         {a.sent && <p>Submitted {when(a.sent)}{a.marks !== null && `. Marks: ${a.marks}`}{a.feedback && `. ${a.feedback}`}</p>}
         {student && a.kind === 'homework' && a.marks === null && <Act label="Submit work" run={async v => { await rpc('submit_work', { student: id, assignment: a.id, reply: v('answer'), link: v('link') }); await load(); }}>
           <label>Your answer<input name="answer" defaultValue={a.answer ?? ''} /></label><label>Link to your file (https://)<input name="link" type="url" /></label></Act>}</div>)}</section>
-      <section className="panel"><h2>Fees</h2><ul>{data.invoices.map(i => <li key={i.no}><b>{i.no}</b>{i.description}, due {i.due}. Total ₹{i.total}, balance ₹{i.balance}</li>)}</ul></section>
+      <section className="panel"><h2>Fees</h2><ul>{data.invoices.map(i => <li key={i.no}><b>{i.no}</b>{i.description}, due {i.due}. Total {money(i.total)}, balance {money(i.balance)}</li>)}</ul></section>
     </>}
   </main>;
 }

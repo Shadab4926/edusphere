@@ -1,8 +1,9 @@
 'use client';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { db } from '../lib/supabase';
+import { currency, money, showDate } from './format';
 
-const inr = (n: number) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+const inr = money;
 const say = (m: string) => m.includes('invalid_amount') ? 'Enter an amount no larger than what is due or refundable.'
   : m.includes('invalid_fee') ? 'Check the fee, discount, instalments and date.' : m.includes('has_payments') ? 'Refund the payments before cancelling.'
   : m.includes('subscription_inactive') ? 'Your trial or subscription has ended.' : m.includes('duplicate key') ? 'That name already exists.'
@@ -95,7 +96,7 @@ export function Fees({ org, orgName, role }: { org: string; orgName: string; rol
         <button onClick={exportCsv}>Download outstanding (CSV)</button>
       </div>
       {!rows ? <p>Loading…</p> : rows.length === 0 ? <p>No invoices found.</p> : <div className="wide"><table><thead><tr><th>Invoice</th><th>Student</th><th>Due</th><th>Total</th><th>Balance</th><th></th></tr></thead>
-        <tbody>{rows.map(i => <tr key={i.id}><td>{i.invoice_no}<br />{i.description}</td><td>{i.full_name}<br />{i.admission_no}</td><td>{i.due_date}</td><td>{inr(i.total)}</td>
+        <tbody>{rows.map(i => <tr key={i.id}><td>{i.invoice_no}<br />{i.description}</td><td>{i.full_name}<br />{i.admission_no}</td><td>{showDate(i.due_date)}</td><td>{inr(i.total)}</td>
           <td>{i.status === 'cancelled' ? 'Cancelled' : inr(i.balance)}</td><td><button className="link" onClick={() => { setNote(''); show(i); }}>Open</button></td></tr>)}</tbody></table></div>}
       <div className="filters"><button disabled={q.page === 0} onClick={() => setQ({ ...q, page: q.page - 1 })}>Previous</button><span>Page {q.page + 1} of {Math.max(1, Math.ceil(total / SIZE))}</span>
         <button disabled={(q.page + 1) * SIZE >= total} onClick={() => setQ({ ...q, page: q.page + 1 })}>Next</button></div>
@@ -104,13 +105,13 @@ export function Fees({ org, orgName, role }: { org: string; orgName: string; rol
       <p>Total {inr(open.total)}, paid {inr(open.paid)}, balance {inr(open.balance)}</p>
       <button onClick={() => { setBill(true); setReceipt(undefined); }}>View invoice</button>
       {bill && <div className="receipt"><h2>{orgName}</h2>{taxNo && <p>Tax registration: {taxNo}</p>}
-        <p>Invoice {open.invoice_no}{open.status === 'cancelled' && ' (CANCELLED)'}</p><p>Billed to {open.full_name} ({open.admission_no})</p><p>Due date: {open.due_date}</p>
+        <p>Invoice {open.invoice_no}{open.status === 'cancelled' && ' (CANCELLED)'}</p><p>Billed to {open.full_name} ({open.admission_no})</p><p>Due date: {showDate(open.due_date)}</p>
         <table><tbody>{([[open.description, open.gross], ['Discount', 0 - open.discount], [`Tax (${open.tax_rate}%)`, open.tax], ['Total', open.total], ['Paid', open.paid], ['Balance due', open.balance]] as [string, number][])
           .map(([label, value]) => <tr key={label}><td>{label}</td><td>{inr(value)}</td></tr>)}</tbody></table>
         <button className="noprint" onClick={() => window.print()}>Download or print (PDF)</button></div>}
       {open.balance > 0 && <form key={request} onSubmit={submit('record_payment', 'Payment recorded.', v => ({ invoice: open.id, pay: Number(v('amount')), how: v('method'), ref: v('ref'), request }))}>
         <label>Amount received<input name="amount" type="number" step="0.01" min="0.01" max={open.balance} required /></label>
-        <label>Method<select name="method">{['cash', 'upi', 'card', 'bank', 'cheque'].map(m => <option key={m}>{m}</option>)}</select></label>
+        <label>Method<select name="method">{['cash', ...(currency() === 'INR' ? ['upi'] : []), 'card', 'bank', 'cheque'].map(m => <option key={m}>{m}</option>)}</select></label>
         <label>Reference (optional)<input name="ref" /></label><button disabled={busy}>Record payment</button></form>}
       <ul>{payments.map(p => <li key={p.id}><b>{p.receipt_no}</b>{p.paid_on} · {inr(p.amount)} · {p.method}{p.refunds.map((r, n) => <span key={n}>refunded {inr(r.amount)} ({r.reason})</span>)}
         <button className="link" onClick={() => { setReceipt(p); setBill(false); }}>Receipt</button>
@@ -129,14 +130,14 @@ export function Fees({ org, orgName, role }: { org: string; orgName: string; rol
         <label>Find student<input value={find} onChange={e => setFind(e.target.value)} placeholder="Type a name" /></label>
         <label>Student<select name="student" required>{students.map(s => <option key={s.id} value={s.id}>{s.full_name} ({s.admission_no})</option>)}</select></label>
         <label>Fee<select name="fee">{fees.map(f => <option key={f.id} value={f.id}>{f.name}, {inr(f.amount)}</option>)}</select></label>
-        {admin && <label>Discount (₹)<input name="less" type="number" step="0.01" min="0" /></label>}
+        {admin && <label>Discount ({currency()})<input name="less" type="number" step="0.01" min="0" /></label>}
         <label>Instalments (monthly)<input name="parts" type="number" min="1" max="12" defaultValue="1" required /></label>
         <label>First due date<input name="due" type="date" required /></label><button disabled={busy || !students.length}>Create invoice</button></form>}
     </section>
     {admin && <section className="panel"><h2>Fee types</h2>
       <ul>{fees.map(f => <li key={f.id}><b>{f.name}</b>{inr(f.amount)}</li>)}</ul>
       <form onSubmit={submit('add_fee', 'Fee type added.', v => ({ org, fee_name: v('name'), fee_amount: Number(v('amount')) }))}>
-        <label>Name<input name="name" minLength={2} required /></label><label>Amount (₹, before tax)<input name="amount" type="number" step="0.01" min="0.01" required /></label><button disabled={busy}>Add fee type</button></form>
+        <label>Name<input name="name" minLength={2} required /></label><label>Amount ({currency()}, before tax)<input name="amount" type="number" step="0.01" min="0.01" required /></label><button disabled={busy}>Add fee type</button></form>
     </section>}
   </>;
 }

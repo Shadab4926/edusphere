@@ -4,7 +4,8 @@ import jsQR from 'jsqr';
 import QRCode from 'qrcode';
 import { db } from '../lib/supabase';
 
-export const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+import { today } from './format';
+export { today };
 const say = (m: string) => m.includes('leave_overlap') ? 'You already have leave for some of these dates.'
   : m.includes('subscription_inactive') ? 'Your trial or subscription has ended.'
   : m.includes('forbidden') ? 'You do not have permission to do this.' : m.includes('invalid_date') ? 'You cannot mark a future date.' : m;

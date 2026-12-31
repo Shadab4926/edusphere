@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { db } from '../lib/supabase';
-import { today } from './more';
+import { money as cash, today } from './format';
 
 const paths: Record<string, string> = {
   Overview: 'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',
@@ -48,7 +48,7 @@ export function Charts({ org, money, office, crm }: { org: string; money: boolea
       const key = iso(m).slice(0, 7);
       const sum = (rows: Record<string, string>[], c: string) => rows.filter(r => r[c].startsWith(key)).reduce((t, r) => t + Number(r.amount), 0);
       const value = sum(paid, 'paid_on') - sum(back, 'created_at');
-      return { label: m.toLocaleString('en-IN', { month: 'short' }), value: Math.max(0, value), text: '₹' + Math.round(value).toLocaleString('en-IN') };
+      return { label: m.toLocaleString('en', { month: 'short' }), value: Math.max(0, value), text: cash(Math.round(value)) };
     });
   };
   const attendance = () => Promise.all([6, 5, 4, 3, 2, 1, 0].map(async n => {
